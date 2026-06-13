@@ -1,0 +1,203 @@
+*** Begin Patch
+*** Update File: E:/code/trae/shop-service/shop-service/domain/payments/service.py
+@@
+ from typing import Optional
+ from decimal import Decimal
+-from datetime import datetime
++from datetime import datetime, timedelta
+ import uuid
++from psycopg2.extras import Json
+ from infrastructure.database import get_db
+ from common.exceptions import DatabaseError, NotFoundError, BusinessError
+ from common.logger import logger
+@@
+-                cursor.execute("""
+-                    INSERT INTO payment_records (order_id, amount, payment_method, status, transaction_id)
+-                    VALUES (%s, %s, %s, 'success', %s)
+-                    RETURNING id, created_at, updated_at
+-                """, (order_id, order.total_amount, payment_method, transaction_id))
++                cursor.execute("""
++                    INSERT INTO payment_records (order_id, amount, method, status, transaction_id)
++                    VALUES (%s, %s, %s, 'success', %s)
++                    RETURNING id, created_at, updated_at
++                """, (order_id, order.total_amount, payment_method, transaction_id))
+                 payment_row = cursor.fetchone()
+                 
+                 cursor.execute("""
+-                    UPDATE orders SET status = 'paid', updated_at = CURRENT_TIMESTAMP
+-                    WHERE id = %s RETURNING updated_at
++                    UPDATE orders SET status = 'paid', paid_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
++                    WHERE id = %s RETURNING updated_at
+                 """, (order_id,))
+                 order_updated_at = cursor.fetchone()[0]
+                 order.status = 'paid'
+                 order.updated_at = order_updated_at
+                 
+                 now = datetime.now()
+-                logistics_records = [
+-                    LogisticsRecord(0, order_id, 'picked_up', '商家已发货，等待快递员揽收', '仓库', now),
+-                    LogisticsRecord(0, order_id, 'in_transit', '快递员已揽收，正在运输中', '转运中心', now),
+-                    LogisticsRecord(0, order_id, 'out_for_delivery', '快件已到达派送站，正在派送中', '派送站', now),
+-                    LogisticsRecord(0, order_id, 'delivered', '快件已签收', '签收地址', now)
+-                ]
+-                
+-                for record in logistics_records:
+-                    cursor.execute("""
+-                        INSERT INTO logistics_records (order_id, status, description, location, created_at)
+-                        VALUES (%s, %s, %s, %s, %s)
+-                    """, (record.order_id, record.status, record.description, record.location, record.created_at))
++                timeline = [
++                    {
++                        "id": 1,
++                        "order_id": order_id,
++                        "status": "picked_up",
++                        "status_text": "已揽件",
++                        "description": "快递员已揽件",
++                        "location": "仓库",
++                        "created_at": now.isoformat(),
++                    },
++                    {
++                        "id": 2,
++                        "order_id": order_id,
++                        "status": "in_transit",
++                        "status_text": "运输中",
++                        "description": "快件已到达转运中心",
++                        "location": "转运中心",
++                        "created_at": (now + timedelta(hours=2)).isoformat(),
++                    },
++                    {
++                        "id": 3,
++                        "order_id": order_id,
++                        "status": "out_for_delivery",
++                        "status_text": "派送中",
++                        "description": "快递员正在派送",
++                        "location": "派送站",
++                        "created_at": (now + timedelta(days=1)).isoformat(),
++                    },
++                    {
++                        "id": 4,
++                        "order_id": order_id,
++                        "status": "delivered",
++                        "status_text": "已签收",
++                        "description": "快件已签收",
++                        "location": order.address or "签收地址",
++                        "created_at": (now + timedelta(days=1, hours=4)).isoformat(),
++                    },
++                ]
++
++                cursor.execute("""
++                    INSERT INTO logistics_records (
++                        order_id, tracking_number, carrier, status,
++                        current_location, estimated_delivery, timeline
++                    )
++                    VALUES (%s, %s, %s, %s, %s, %s, %s)
++                """, (
++                    order_id,
++                    f"SF{order_id:010d}",
++                    "顺丰速运",
++                    "out_for_delivery",
++                    "派送站",
++                    now + timedelta(days=1, hours=4),
++                    Json(timeline),
++                ))
+@@
+-                    SELECT id, order_id, amount, payment_method, status, transaction_id, created_at, updated_at
++                    SELECT id, order_id, amount, method, status, transaction_id, created_at, updated_at
+                     FROM payment_records WHERE order_id = %s ORDER BY created_at DESC LIMIT 1
+                 """, (order_id,))
+*** Update File: E:/code/trae/shop-service/shop-service/domain/logistics/models.py
+@@
+ from datetime import datetime
+ from typing import Optional, Dict, Any, List
+ 
+ 
++def _format_time(value: Optional[Any]) -> Optional[str]:
++    if value is None:
++        return None
++    if hasattr(value, "isoformat"):
++        return value.isoformat()
++    return str(value)
++
++
+ class LogisticsRecord:
+@@
+             'status_text': self._get_status_text(),
+             'description': self.description,
+             'location': self.location,
+-            'created_at': self.created_at.isoformat() if self.created_at else None
++            'created_at': _format_time(self.created_at)
+         }
+@@
+             'current_status': self.current_status,
+             'current_status_text': self._get_status_text(),
+             'current_location': self.current_location,
+-            'estimated_delivery': self.estimated_delivery.isoformat() if self.estimated_delivery else None,
++            'estimated_delivery': _format_time(self.estimated_delivery),
+             'timeline': [record.to_dict() for record in self.timeline]
+         }
+*** Update File: E:/code/trae/shop-service/shop-service/domain/logistics/service.py
+@@
+ from typing import Optional, List
+ from datetime import datetime, timedelta
+ from infrastructure.database import get_db
+@@
+-                query = """
+-                    SELECT id, order_id, status, description, location, created_at
+-                    FROM logistics_records
+-                    WHERE order_id = %s
+-                    ORDER BY created_at DESC
+-                """
++                query = """
++                    SELECT id, order_id, tracking_number, carrier, status,
++                           current_location, estimated_delivery, timeline,
++                           created_at, updated_at
++                    FROM logistics_records
++                    WHERE order_id = %s
++                    ORDER BY created_at DESC
++                    LIMIT 1
++                """
+                 cursor.execute(query, (order_id,))
+-                rows = cursor.fetchall()
++                row = cursor.fetchone()
+ 
+-                if not rows:
++                if not row:
+                     return LogisticsService._generate_demo_logistics(order_id)
+ 
+                 records = []
+-                for row in rows:
++                timeline = row[7] or []
++                for index, item in enumerate(timeline, start=1):
+                     record = LogisticsRecord(
+-                        id=row[0],
+-                        order_id=row[1],
+-                        status=row[2],
+-                        description=row[3],
+-                        location=row[4],
+-                        created_at=row[5]
++                        id=item.get("id", index),
++                        order_id=item.get("order_id", row[1]),
++                        status=item.get("status", row[4]),
++                        description=item.get("description"),
++                        location=item.get("location"),
++                        created_at=item.get("created_at")
+                     )
+                     records.append(record)
+ 
+-                latest_record = records[0] if records else None
+-                current_status = latest_record.status if latest_record else None
+-                current_location = latest_record.location if latest_record else None
+-
+                 return LogisticsInfo(
+                     order_id=order_id,
+-                    current_status=current_status,
+-                    current_location=current_location,
+-                    timeline=records
++                    tracking_number=row[2],
++                    carrier=row[3],
++                    current_status=row[4],
++                    current_location=row[5],
++                    estimated_delivery=row[6],
++                    timeline=records
+                 )
+*** End Patch

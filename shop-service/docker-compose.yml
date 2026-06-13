@@ -1,0 +1,115 @@
+# ============================================
+# Shop Service Docker Compose Configuration
+# ============================================
+# 该文件定义了电商平台的完整服务栈，包含以下服务：
+# 1. nginx - 反向代理和负载均衡
+# 2. shop-service - 主应用服务（FastAPI）
+# 3. postgres - 关系型数据库（带pgvector扩展）
+# 4. redis - 缓存和会话管理
+
+# Compose文件版本（3.8兼容大多数Docker版本）
+version: '3.8'
+
+services:
+  # ============================================
+  # Nginx 反向代理服务
+  # ============================================
+  # 作为前端代理，处理HTTP请求并转发到后端服务
+  nginx:
+    image: nginx:alpine          # 使用轻量级的alpine版本
+    ports:
+      - "8080:80"               # 将宿主机8080端口映射到容器80端口
+    volumes:
+      # 挂载自定义nginx配置文件
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - shop-service             # 依赖shop-service服务
+    logging:
+      driver: "json-file"        # 使用json格式记录日志
+      options:
+        max-size: "10m"          # 单日志文件最大10MB
+        max-file: "3"            # 最多保留3个日志文件
+    restart: unless-stopped     # 除非手动停止，否则自动重启
+
+  # ============================================
+  # Shop Service 主应用服务
+  # ============================================
+  # 电商平台核心服务，提供RESTful API
+  shop-service:
+    build:
+      context: ./shop-service    # 构建上下文目录
+      dockerfile: Dockerfile     # Dockerfile路径
+    ports:
+      - "${SHOP_SERVICE_PORT}:8001"  # 服务端口（从环境变量读取）
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - REDIS_URL=${REDIS_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRATION_HOURS=${JWT_EXPIRATION_HOURS}
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN}
+      - LOG_LEVEL=${LOG_LEVEL}
+    volumes:
+      - ./shop-service:/app        # 挂载本地代码，方便开发调试
+    depends_on:
+      postgres:
+        condition: service_healthy  # 等待postgres健康检查通过
+      redis:
+        condition: service_healthy  # 等待redis健康检查通过
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+  # ============================================
+  # PostgreSQL 数据库服务
+  # ============================================
+  # 使用pgvector扩展支持向量搜索（用于AI客服功能）
+  postgres:
+    image: pgvector/pgvector:pg16  # 带pgvector扩展的PostgreSQL 16
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data  # 持久化数据卷
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro  # 初始化脚本
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s   # 每10秒检查一次
+      timeout: 5s     # 超时时间5秒
+      retries: 5      # 最多重试5次
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+  # ============================================
+  # Redis 缓存服务
+  # ============================================
+  # 用于缓存、会话管理和JWT黑名单
+  redis:
+    image: redis:7-alpine        # 轻量级的Redis 7版本
+    volumes:
+      - redis_data:/data         # 持久化数据卷
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]  # 检查Redis是否可用
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+# ============================================
+# 数据卷定义
+# ============================================
+volumes:
+  postgres_data:   # PostgreSQL数据持久化
+  redis_data:      # Redis数据持久化

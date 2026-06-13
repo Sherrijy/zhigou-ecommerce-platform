@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1,
+    "name": "iPhone 15 Pro",
+    "description": "Apple最新旗舰手机，A17芯片，钛金属边框",
+    "price": 8999.00,
+    "image_url": "https://loremflickr.com/400/400/iphone,smartphone",
+    "stock": 100,
+    "category_id": 4,
+    "status": "on_sale"
+  },
+  {
+    "id": 2,
+    "name": "MacBook Pro 14",
+    "description": "M3 Pro芯片，18小时续航，Liquid Retina XDR屏幕",
+    "price": 14999.00,
+    "image_url": "https://loremflickr.com/400/400/macbook,laptop,computer",
+    "stock": 50,
+    "category_id": 5,
+    "status": "on_sale"
+  },
+  {
+    "id": 3,
+    "name": "AirPods Pro",
+    "description": "主动降噪，空间音频，无线充电盒",
+    "price": 1899.00,
+    "image_url": "https://loremflickr.com/400/400/airpods,headphones",
+    "stock": 200,
+    "category_id": 4,
+    "status": "on_sale"
+  },
+  {
+    "id": 4,
+    "name": "男士商务衬衫",
+    "description": "纯棉面料，免烫工艺，修身版型",
+    "price": 299.00,
+    "image_url": "https://loremflickr.com/400/400/shirt,business,men",
+    "stock": 300,
+    "category_id": 6,
+    "status": "on_sale"
+  },
+  {
+    "id": 5,
+    "name": "女士连衣裙",
+    "description": "雪纺面料，优雅设计，多色可选",
+    "price": 399.00,
+    "image_url": "https://loremflickr.com/400/400/dress,fashion,women",
+    "stock": 250,
+    "category_id": 7,
+    "status": "on_sale"
+  },
+  {
+    "id": 6,
+    "name": "坚果礼盒",
+    "description": "混合坚果，健康零食，送礼佳品",
+    "price": 168.00,
+    "image_url": "https://loremflickr.com/400/400/nuts,snacks,food",
+    "stock": 500,
+    "category_id": 8,
+    "status": "on_sale"
+  },
+  {
+    "id": 7,
+    "name": "有机绿茶",
+    "description": "高山云雾茶，有机认证，回甘持久",
+    "price": 128.00,
+    "image_url": "https://loremflickr.com/400/400/green,tea,drink",
+    "stock": 300,
+    "category_id": 9,
+    "status": "on_sale"
+  },
+  {
+    "id": 8,
+    "name": "iPad Pro",
+    "description": "M2芯片，Liquid Retina XDR屏幕，Apple Pencil支持",
+    "price": 6799.00,
+    "image_url": "https://loremflickr.com/400/400/ipad,tablet,apple",
+    "stock": 80,
+    "category_id": 5,
+    "status": "on_sale"
+  },
+  {
+    "id": 9,
+    "name": "男士休闲夹克",
+    "description": "防风防水，透气舒适，多口袋设计",
+    "price": 599.00,
+    "image_url": "https://loremflickr.com/400/400/jacket,men,clothing",
+    "stock": 150,
+    "category_id": 6,
+    "status": "on_sale"
+  },
+  {
+    "id": 10,
+    "name": "进口巧克力礼盒",
+    "description": "比利时进口，丝滑口感，精美包装",
+    "price": 198.00,
+    "image_url": "https://loremflickr.com/400/400/chocolate,candy,sweet",
+    "stock": 200,
+    "category_id": 8,
+    "status": "on_sale"
+  },
+  {
+    "id": 11,
+    "name": "机械键盘",
+    "description": "Cherry青轴，RGB背光，全键无冲",
+    "price": 399.00,
+    "image_url": "https://loremflickr.com/400/400/keyboard,gaming,computer",
+    "stock": 180,
+    "category_id": 5,
+    "status": "on_sale"
+  },
+  {
+    "id": 12,
+    "name": "无线鼠标",
+    "description": "人体工学设计，2.4G+蓝牙双模，静音按键",
+    "price": 129.00,
+    "image_url": "https://loremflickr.com/400/400/mouse,computer,wireless",
+    "stock": 400,
+    "category_id": 5,
+    "status": "on_sale"
+  }
+]

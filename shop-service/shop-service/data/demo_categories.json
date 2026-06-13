@@ -1,0 +1,62 @@
+[
+  {
+    "id": 1,
+    "name": "电子产品",
+    "parent_id": null,
+    "sort_order": 1,
+    "children": [
+      {
+        "id": 4,
+        "name": "手机数码",
+        "parent_id": 1,
+        "sort_order": 1
+      },
+      {
+        "id": 5,
+        "name": "电脑办公",
+        "parent_id": 1,
+        "sort_order": 2
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "服装",
+    "parent_id": null,
+    "sort_order": 2,
+    "children": [
+      {
+        "id": 6,
+        "name": "男装",
+        "parent_id": 2,
+        "sort_order": 1
+      },
+      {
+        "id": 7,
+        "name": "女装",
+        "parent_id": 2,
+        "sort_order": 2
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "食品",
+    "parent_id": null,
+    "sort_order": 3,
+    "children": [
+      {
+        "id": 8,
+        "name": "零食",
+        "parent_id": 3,
+        "sort_order": 1
+      },
+      {
+        "id": 9,
+        "name": "饮料",
+        "parent_id": 3,
+        "sort_order": 2
+      }
+    ]
+  }
+]
